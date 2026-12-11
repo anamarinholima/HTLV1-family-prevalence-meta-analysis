@@ -1,0 +1,66 @@
+library(meta)
+library(readxl)
+library(dplyr)
+
+# Data 
+
+data_file <- "Endemicity.xlsx"
+
+dados <- read_excel(data_file)
+
+data_clean <- dados %>%
+  mutate(
+    Events = as.numeric(Events),
+    Total  = as.numeric(Total),
+    `Endemicity of HTLV-1` = factor(
+      `Endemicity of HTLV-1`,
+      levels = sort(unique(`Endemicity of HTLV-1`))
+    )
+  ) %>%
+  filter(
+    !is.na(Events),
+    !is.na(Total),
+    !is.na(`Endemicity of HTLV-1`),
+    Total > 0
+  )
+
+# Meta-analysis  
+meta_prev_region <- metaprop(
+  event      = data_clean$Events,
+  n          = data_clean$Total,
+  studlab    = paste(data_clean$Author, data_clean$Year),
+  sm         = "PFT",
+  method     = "Inverse",
+  random     = TRUE,
+  common     = FALSE,
+  method.tau = "DL",
+  subgroup   = data_clean$`Endemicity of HTLV-1`,
+  backtransf = TRUE
+)
+
+# Country of each study 
+meta_prev_region$data$country <- data_clean$`Country of study population`
+
+# Results 
+summary(meta_prev_region)
+
+forest(meta_prev_region,
+       xlab                = "Prevalence (%)",
+       backtransf          = TRUE,
+       pscale              = 100,
+       digits              = 2,
+       leftcols            = c("studlab", "country", "event", "n"),
+       leftlabs            = c("Study", "Country of study population", "Cases", "Total"),
+       rightcols           = c("effect", "ci", "w.random"),
+       rightlabs           = c("Prevalence (%)", "95% CI", "Weight (%)"),
+       subgroup            = TRUE,
+       print.subgroup.name = FALSE,
+       col.subgroup        = "black",
+       overall             = TRUE,
+       overall.hetstat     = TRUE,
+       common              = FALSE,
+       smlab               = "",
+       spacer.hetstat      = TRUE,
+       colgap.forest.left  = "3.5cm",
+       colgap.forest.right = "0.5cm")
+
