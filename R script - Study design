@@ -1,0 +1,61 @@
+library(meta)
+library(readxl)
+library(dplyr)
+
+# Data 
+data_file <- "Estudo.xlsx"
+
+dados <- read_excel(data_file)
+
+data_clean <- dados %>%
+  mutate(
+    Events = as.numeric(Events),
+    Total  = as.numeric(Total),
+    `Study design` = factor(
+      `Study design`,
+      levels = sort(unique(`Study design`))
+    )
+  ) %>%
+  filter(
+    !is.na(Events),
+    !is.na(Total),
+    !is.na(`Study design`),
+    Total > 0
+  )
+
+# Meta-analysis 
+meta_prev_region <- metaprop(
+  event      = data_clean$Events,
+  n          = data_clean$Total,
+  studlab    = paste(data_clean$Author, data_clean$Year, sep = ", "),
+  sm         = "PFT",
+  method     = "Inverse",
+  random     = TRUE,
+  common     = FALSE,
+  method.tau = "DL",
+  subgroup   = data_clean$`Study design`,
+  backtransf = TRUE
+)
+
+# Results 
+summary(meta_prev_region)
+
+forest(meta_prev_region,
+       xlab                = "Prevalence (%)",
+       backtransf          = TRUE,
+       pscale              = 100,
+       digits              = 2,
+       leftcols            = c("studlab", "event", "n"),
+       leftlabs            = c("Study", "Cases", "Total"),
+       rightcols           = c("effect", "ci", "w.random"),
+       rightlabs           = c("Prevalence (%)", "95% CI", "Weight (%)"),
+       subgroup            = TRUE,
+       print.subgroup.name = FALSE,
+       col.subgroup        = "black",
+       overall             = TRUE,
+       overall.hetstat     = TRUE,
+       common              = FALSE,
+       smlab               = "",
+       spacer.hetstat      = TRUE,
+       colgap.forest.left  = "3.5cm",
+       colgap.forest.right = "0.5cm")
