@@ -1,2 +1,2 @@
 # HTLV1-family-prevalence-meta-analysis
-R scripts for the systematic review and meta-analysis of HTLV-1 prevalence among family members of people living with the virus.
+This repository contains the scripts used in the systematic review and meta-analysis entitled "Prevalence of human T-cell lymphotropic virus type 1 (HTLV-1) infection among family members of people living with the virus: A systematic review and meta-analysis".
